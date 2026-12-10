@@ -15,7 +15,6 @@
 /*********************** Fixed defines leave as is ***********************/ 
 /** Do not change anything below here unless you know what you are doing **/
 
-#define STATIC_IP_OCTAL "173" // dev only
 #define DEBUG_MEM false // leave as false
 #define FLUSH_DELAY 0 // for debugging crashes
 #define DBG_ON false // esp debug output
@@ -26,7 +25,7 @@
 
 #define APP_TITLE "Remote433"
 #define APP_NAME ("ESP32_" APP_TITLE) // max 15 chars
-#define APP_VER "1.0"
+#define APP_VER "1.1"
 
 #define HTTP_CLIENTS 2 // http, ws
 #define MAX_STREAMS 0
@@ -54,7 +53,7 @@
 #define INCLUDE_WEBDAV false   // webDav.cpp (WebDAV protocol)
 
 // to determine if newer data files need to be loaded
-#define CFG_VER 1
+#define CFG_VER 2
 
 #ifdef CONFIG_IDF_TARGET_ESP32S3 
 #define SERVER_STACK_SIZE (1024 * 8)
@@ -76,6 +75,9 @@
 #define TGRAM_STACK_SIZE (1024 * 6)
 #define TELEM_STACK_SIZE (1024 * 4)
 #define UART_STACK_SIZE (1024 * 2)
+#define STATUS_STACK_SIZE (1024 * 4)
+#define CHECK_STACK_SIZE (1024 * 6)
+#define LED_STACK_SIZE (1024 * 2)
 
 // task priorities
 #define HTTP_PRI 5
@@ -85,12 +87,16 @@
 #define LOG_PRI 1
 #define UART_PRI 1
 #define BATT_PRI 1
+#define STATUS_PRI 1
+#define CHECK_PRI 1
+#define LED_PRI 1
+
+#define AUXILIARY
 
 /******************** Function declarations *******************/
 
 // global app specific functions
 
-void appSetup();
 void sendUserCmd(int userAction);
 
 /******************** Global app declarations *******************/
@@ -100,6 +106,8 @@ enum opModes{NONE, DOOYA_RX, UNKNOWN_RX, DOOYA_TX, CUSTOM_TX};
 extern opModes opMode;
 // Some Dooya commands send out two message types eg EXTEND1, EXTEND2, but only one is relevant to a specific motor
 enum dooyaCommands{NO_ACTION, EXTEND1, EXTEND2, STOP_ACTION, RETRACT1, RETRACT2, TOGGLE_LED1, TOGGLE_LED2, P2_COMMAND, END_CMDS};
+enum class DevStatus : uint8_t { READY, STARTING, FAILURE, Count };  // device status shown by LED
+
 extern int txPin; // output pin connected to transmitter
 extern int rxPin; // interrupt pin connected to receiver
 extern int ledPin; // display HIGH / LOW input and output

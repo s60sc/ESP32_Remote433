@@ -157,7 +157,7 @@ static bool storeSignalDuration(int thisLevel, int signalIndex) {
   if (signalDuration > minSignal && ((thisLevel == HIGH && !gotHigh) || (thisLevel == LOW && gotHigh))) {
     signalDurations[signalIndex] = signalDuration;
     gotHigh = !gotHigh;
-    if (signalIndex % 32 == 0) logPrint("."); // progress indicator
+    if (signalIndex % 32 == 0) LOG_RAW("."); // progress indicator
     validSignal = true;
   }
   // reset for next signal
@@ -172,10 +172,10 @@ static void displayRawData(uint32_t dataStart, uint32_t dataBits) {
   char bitStream[200] = {0};
   char* p = bitStream;
   size_t remaining = sizeof(bitStream) - 1;
-  logPrint("Bit duration HIGH:LOW (us):\n");
+  LOG_RAW("Bit duration HIGH:LOW (us):\n");
   for (uint32_t i = 0; i < dataBits; i++) {
     if (i > 0 && (i % 16 == 0)) {
-      logPrint("%s\n", bitStream);
+      LOG_RAW("%s\n", bitStream);
       p = bitStream;
       remaining = sizeof(bitStream) - 1;
     }
@@ -188,7 +188,7 @@ static void displayRawData(uint32_t dataStart, uint32_t dataBits) {
     p += written;
     remaining -= written;
   }
-  if (strlen(bitStream)) logPrint("%s\n", bitStream);
+  if (strlen(bitStream)) LOG_RAW("%s\n", bitStream);
   logLine();
 }
 
@@ -204,14 +204,14 @@ static void decodeUnknown(uint32_t signalIndex) {
 static void displayDooyaData(uint32_t startPt, uint32_t endPt) {
   // display meta data and content of received message
   // durations comprise: message gap, HIGH sync, LOW sync, (HIGH data, LOW data) * 48
-  logPrint("Msg gap (ms): %lu\n", signalDurations[startPt] / 1000);
+  LOG_RAW("Msg gap (ms): %lu\n", signalDurations[startPt] / 1000);
   uint32_t msgDuration = 0;
   // calculate message duration, ignoring last LOW as this continues as message gap
   for (uint32_t i = startPt + 1; i < endPt - 1; i++) msgDuration += signalDurations[i];
-  logPrint("Msg duration (ms): %lu\n", msgDuration / 1000); // 
+  LOG_RAW("Msg duration (ms): %lu\n", msgDuration / 1000); // 
 
   // output Dooya protocol format as durations
-  logPrint("Sync duration HIGH:LOW (us): %lu:%lu\n", signalDurations[startPt + 1], signalDurations[startPt + 2]);
+  LOG_RAW("Sync duration HIGH:LOW (us): %lu:%lu\n", signalDurations[startPt + 1], signalDurations[startPt + 2]);
   uint32_t dataOffset = 3;
   uint32_t dataStart = startPt + dataOffset;
   uint32_t dataBits = (endPt - dataStart) / 2;
@@ -229,10 +229,10 @@ static void displayDooyaData(uint32_t startPt, uint32_t endPt) {
   for (uint8_t i = 0; i < dataBits + 1; i++) {
     if (i == 24 || i == 32 || i == 40 || i == 48) {
       bitStream[j] = 0;
-      if (i == 24) logPrint("Device ID: %s\n", bitStream);
-      else if (i == 32) logPrint("Channel Num: %s\n", bitStream);
-      else if (i == 40) logPrint("Command: %s\n", bitStream);
-      else if (i == 48) logPrint("Trailing: %s\n", bitStream);
+      if (i == 24) LOG_RAW("Device ID: %s\n", bitStream);
+      else if (i == 32) LOG_RAW("Channel Num: %s\n", bitStream);
+      else if (i == 40) LOG_RAW("Command: %s\n", bitStream);
+      else if (i == 48) LOG_RAW("Trailing: %s\n", bitStream);
       j = 0;
     }
     // skip LOWS
@@ -407,7 +407,7 @@ void IRAM_ATTR p2ISR() {
   wakeTask(transmitTaskHandle);
 }
 
-void appSetup() {
+bool appSetup() {
   pinMode(ledPin, OUTPUT);
   if (opMode >= DOOYA_TX) {
     // encode and transmit data
@@ -440,6 +440,9 @@ void appSetup() {
     if (receiveTaskHandle == NULL) xTaskCreate(receiveTask, "receiveTask", 4096, NULL, 2, &receiveTaskHandle);
     pinMode(rxPin, INPUT);
     attachInterrupt(rxPin, &handleInterrupt, CHANGE);
-    opMode == UNKNOWN_RX ? LOG_INF("Protocol sniffing") : LOG_INF("Dooya capture");
+    if (opMode == UNKNOWN_RX) LOG_INF("Protocol sniffing");
+    else LOG_INF("Dooya capture");
   }
+  appSetupDone = true;
+  return true;
 }

@@ -55,7 +55,7 @@ void appSpecificWsHandler(const char* wsMsg) {
     case 'S':
       // status request
       buildJsonString(wsLen); // required config number
-      logPrint("%s\n", jsonBuff);
+      LOG_RAW("%s\n", jsonBuff);
     break;
     case 'U':
       // update or control request
@@ -72,10 +72,10 @@ void appSpecificWsHandler(const char* wsMsg) {
   }
 }
 
-void buildAppJsonString(bool filter) {
+char* buildAppJsonString(bool filter) {
   // build app specific part of json string
   char* p = jsonBuff + 1;
-  *p = 0;
+  return p;
 }
 
 esp_err_t appSpecificWebHandler(httpd_req_t *req, const char* variable, const char* value) {
@@ -95,7 +95,7 @@ bool appDataFiles() {
   return true;
 }
 
-void doAppPing() {
+void doAppPing(bool timeSynced) {
   // if daily alarm occurs
   if (checkAlarm()) {}
 }

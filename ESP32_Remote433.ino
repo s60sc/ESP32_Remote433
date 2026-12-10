@@ -9,21 +9,16 @@
 #include "appGlobals.h"
 
 void setup() { 
-  logSetup();
-  // prep data storage
-  if (startStorage()) loadConfig(); 
-
-#ifdef DEV_ONLY
-  devSetup();
-#endif
-
-  // connect network (WiFi or Ethernet per config)
-  startNetwork();
-  if (startWebServer()) {
-    // start rest of services
-    appSetup();
-    checkMemory();
+  bool res = utilsStartup();
+  // start webserver
+  if (startNetwork()) {
+    if (res) {
+      // start rest of services
+      appSetup();
+      checkMemory();
+    }
   }
+  checkAppReady();
 }
 
 void loop() {
